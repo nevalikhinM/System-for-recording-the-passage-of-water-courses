@@ -6,3 +6,5 @@
 *.exe
 *.o
 *.obj
+students.txt
+students.txt.tmp

@@ -41,15 +41,14 @@ void Student::admit() {
     stage_ = Stage::Admitted;
 }
 
-int DrivingSchool::enroll(const std::string& name) {
+Student& DrivingSchool::enroll(const std::string& name) {
     const auto first = name.find_first_not_of(" \t");
     if (first == std::string::npos || name.find_first_of("\r\n") != std::string::npos) {
         throw std::invalid_argument("Enter a name on one line.");
     }
     const auto last = name.find_last_not_of(" \t");
     const int id = static_cast<int>(students_.size()) + 1;
-    students_.emplace_back(id, name.substr(first, last - first + 1));
-    return id;
+    return students_.emplace_back(id, name.substr(first, last - first + 1));
 }
 
 Student* DrivingSchool::find(int id) {

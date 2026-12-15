@@ -1,5 +1,7 @@
 #include "school.hpp"
+#include "storage.hpp"
 
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -22,8 +24,8 @@ void testEnrollment() {
     check(school.students().empty(), "The initial list should be empty");
     expectRejection([&] { school.enroll(" \t "); });
     expectRejection([&] { school.enroll("a\nb"); });
-    const int first = school.enroll("  Emma Carter  ");
-    const int second = school.enroll("Emma Carter");
+    const int first = school.enroll("  Emma Carter  ").id();
+    const int second = school.enroll("Emma Carter").id();
     check(first == 1 && second == 2, "Incorrect student IDs");
     check(school.find(first)->name() == "Emma Carter", "Leading or trailing spaces were not trimmed");
     check(!school.find(0) && !school.find(3), "Unknown ID matched a student");
@@ -86,12 +88,46 @@ void testExamAndAdmission() {
     check(student.history().size() == 4, "Unexpected attempts in the record");
 }
 
+void testStorage() {
+    const auto path = std::filesystem::path("test_data.txt");
+    DrivingSchool school;
+    school.enroll("Elizabeth \"Liz\" Ford");
+    school.enroll("Daniel");
+    school.find(1)->record(Stage::Theory, false);
+    auto& student = *school.find(2);
+    student.record(Stage::Theory, true);
+    student.record(Stage::Driving, true);
+    student.record(Stage::Exam, true);
+    student.admit();
+    saveSchool(school, path);
+    auto restored = loadSchool(path);
+    check(restored.students().size() == 2, "Some students were not restored");
+    check(restored.find(1)->name() == school.find(1)->name(), "Quotation marks in a name were lost");
+    check(!restored.find(1)->history().at(0).passed, "A failed attempt was lost");
+    check(restored.find(2)->stage() == Stage::Admitted, "Admission was lost");
+    check(restored.enroll("Iris").id() == 3, "Incorrect ID after loading");
+
+    for (const auto* data : {"", "bad header", "DRIVING_SCHOOL 1\n\"Student\" T+ E+",
+                             "DRIVING_SCHOOL 1\n\"Student\" A", "DRIVING_SCHOOL 1\n\"Student\" X+"}) {
+        std::ofstream(path) << data;
+        bool rejected = false;
+        try {
+            loadSchool(path);
+        } catch (const std::runtime_error&) {
+            rejected = true;
+        }
+        check(rejected, "Invalid file accepted");
+    }
+    std::filesystem::remove(path);
+}
+
 int main() {
     try {
         testEnrollment();
         testTheory();
         testDrivingAndOrder();
         testExamAndAdmission();
+        testStorage();
         std::cout << "OK\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

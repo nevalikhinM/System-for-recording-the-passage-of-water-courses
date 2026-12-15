@@ -1,4 +1,5 @@
 #include "school.hpp"
+#include "storage.hpp"
 
 #include <iostream>
 #include <sstream>
@@ -8,8 +9,36 @@
 #endif
 
 namespace {
+constexpr auto dataFile = "students.txt";
+
+#ifdef _WIN32
+// Convert Windows console input from UTF-16 to UTF-8.
+std::string readConsoleLine(HANDLE input) {
+    std::wstring line;
+    wchar_t buffer[256];
+    DWORD count;
+    do {
+        if (!ReadConsoleW(input, buffer, 256, &count, nullptr) || count == 0) {
+            throw std::ios_base::failure("EOF");
+        }
+        line.append(buffer, count);
+    } while (line.back() != L'\n');
+    line.erase(line.find_first_of(L"\r\n"));
+    const int length = static_cast<int>(line.size());
+    const int bytes = WideCharToMultiByte(CP_UTF8, 0, line.data(), length, nullptr, 0, nullptr, nullptr);
+    std::string result(bytes, '\0');
+    if (bytes) WideCharToMultiByte(CP_UTF8, 0, line.data(), length, result.data(), bytes, nullptr, nullptr);
+    return result;
+}
+#endif
+
 std::string readLine(const char* prompt) {
     std::cout << prompt << std::flush;
+#ifdef _WIN32
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD mode;
+    if (GetConsoleMode(input, &mode)) return readConsoleLine(input);
+#endif
     std::string line;
     if (!std::getline(std::cin, line)) {
         throw std::ios_base::failure("EOF");
@@ -53,21 +82,25 @@ void printCard(const Student& student) {
     }
 }
 
-void recordResult(Student& student, Stage subject) {
+void recordResult(DrivingSchool& school, Stage subject) {
+    auto& student = selectStudent(school);
     student.requireStage(subject);
     printStudent(student);
     const int result = readNumber("1 - Pass, 2 - Fail, 0 - Back: ", 0, 2);
     if (result == 0) return;
     student.record(subject, result == 1);
+    saveSchool(school, dataFile);
     if (result == 2) std::cout << "Failed. A retake is required.\n";
     std::cout << "Current stage: " << stageName(student.stage()) << ".\n";
 }
 
-void issueAdmission(Student& student) {
+void issueAdmission(DrivingSchool& school) {
+    auto& student = selectStudent(school);
     student.requireStage(Stage::AwaitingAdmission);
     printStudent(student);
     if (readNumber("Confirm admission? 1 - Yes, 0 - Back: ", 0, 1) == 1) {
         student.admit();
+        saveSchool(school, dataFile);
         printStudent(student);
     }
 }
@@ -87,7 +120,8 @@ void run(DrivingSchool& school) {
             switch (readNumber("Your choice: ", 0, 7)) {
                 case 0: return;
                 case 1: {
-                    const int id = school.enroll(readLine("Full name: "));
+                    const int id = school.enroll(readLine("Full name: ")).id();
+                    saveSchool(school, dataFile);
                     std::cout << "Student enrolled. Student ID: " << id << ".\n";
                     break;
                 }
@@ -96,10 +130,10 @@ void run(DrivingSchool& school) {
                     for (const auto* student : school.byProgress()) printStudent(*student);
                     break;
                 case 3: printCard(selectStudent(school)); break;
-                case 4: recordResult(selectStudent(school), Stage::Theory); break;
-                case 5: recordResult(selectStudent(school), Stage::Driving); break;
-                case 6: recordResult(selectStudent(school), Stage::Exam); break;
-                case 7: issueAdmission(selectStudent(school)); break;
+                case 4: recordResult(school, Stage::Theory); break;
+                case 5: recordResult(school, Stage::Driving); break;
+                case 6: recordResult(school, Stage::Exam); break;
+                case 7: issueAdmission(school); break;
             }
         } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';
@@ -111,12 +145,14 @@ void run(DrivingSchool& school) {
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
 #endif
-    DrivingSchool school;
     try {
+        auto school = loadSchool(dataFile);
         run(school);
     } catch (const std::ios_base::failure&) {
         std::cout << '\n';
+    } catch (const std::exception& error) {
+        std::cerr << "File error in " << dataFile << ": " << error.what() << '\n';
+        return 1;
     }
 }

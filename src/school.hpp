@@ -32,7 +32,7 @@ private:
 
 class DrivingSchool {
 public:
-    int enroll(const std::string& name);
+    Student& enroll(const std::string& name);
     Student* find(int id);
     const std::vector<Student>& students() const { return students_; }
     std::vector<const Student*> byProgress() const;
