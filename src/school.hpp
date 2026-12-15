@@ -3,15 +3,30 @@
 #include <string>
 #include <vector>
 
+enum class Stage { Theory, Driving };
+
+const char* stageName(Stage stage);
+
+struct Attempt {
+    Stage stage;
+    bool passed;
+};
+
 class Student {
 public:
     Student(int id, std::string name);
     int id() const { return id_; }
     const std::string& name() const { return name_; }
+    Stage stage() const { return stage_; }
+    const std::vector<Attempt>& history() const { return history_; }
+    void requireStage(Stage requested) const;
+    void record(Stage subject, bool passed);
 
 private:
     int id_;
     std::string name_;
+    Stage stage_ = Stage::Theory;
+    std::vector<Attempt> history_;
 };
 
 class DrivingSchool {

@@ -39,7 +39,28 @@ Student& selectStudent(DrivingSchool& school) {
 }
 
 void printStudent(const Student& student) {
-    std::cout << "#" << student.id() << "  " << student.name() << '\n';
+    std::cout << "#" << student.id() << "  " << student.name()
+              << "  |  " << stageName(student.stage()) << '\n';
+}
+
+void printCard(const Student& student) {
+    printStudent(student);
+    if (student.history().empty()) std::cout << "No attempts recorded yet.\n";
+    int number = 0;
+    for (const auto& attempt : student.history()) {
+        std::cout << "  " << ++number << ". " << stageName(attempt.stage)
+                  << (attempt.passed ? " - Passed\n" : " - Failed\n");
+    }
+}
+
+void recordResult(Student& student, Stage subject) {
+    student.requireStage(subject);
+    printStudent(student);
+    const int result = readNumber("1 - Pass, 2 - Fail, 0 - Back: ", 0, 2);
+    if (result == 0) return;
+    student.record(subject, result == 1);
+    if (result == 2) std::cout << "Failed. A retake is required.\n";
+    std::cout << "Current stage: " << stageName(student.stage()) << ".\n";
 }
 
 void run(DrivingSchool& school) {
@@ -48,9 +69,10 @@ void run(DrivingSchool& school) {
                      "1. Enroll a student\n"
                      "2. List students\n"
                      "3. View a student record\n"
+                     "4. Record a theory result\n"
                      "0. Exit\n";
         try {
-            const int choice = readNumber("Your choice: ", 0, 3);
+            const int choice = readNumber("Your choice: ", 0, 4);
             if (choice == 0) return;
             if (choice == 1) {
                 const int id = school.enroll(readLine("Full name: "));
@@ -58,8 +80,10 @@ void run(DrivingSchool& school) {
             } else if (choice == 2) {
                 if (school.students().empty()) std::cout << "No students enrolled yet.\n";
                 for (const auto& student : school.students()) printStudent(student);
+            } else if (choice == 3) {
+                printCard(selectStudent(school));
             } else {
-                printStudent(selectStudent(school));
+                recordResult(selectStudent(school), Stage::Theory);
             }
         } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';

@@ -29,9 +29,23 @@ void testEnrollment() {
     check(!school.find(0) && !school.find(3), "Unknown ID matched a student");
 }
 
+void testTheory() {
+    Student student(1, "Emma Carter");
+    check(student.stage() == Stage::Theory, "Training must start with theory");
+    expectRejection([&] { student.record(Stage::Driving, true); });
+    student.record(Stage::Theory, false);
+    check(student.stage() == Stage::Theory, "A failed attempt must leave the stage unchanged");
+    student.record(Stage::Theory, true);
+    check(student.stage() == Stage::Driving, "Practical driving must follow theory");
+    expectRejection([&] { student.record(Stage::Theory, true); });
+    check(student.history().size() == 2 && !student.history()[0].passed &&
+          student.history()[1].passed, "Incorrect attempt history");
+}
+
 int main() {
     try {
         testEnrollment();
+        testTheory();
         std::cout << "OK\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
