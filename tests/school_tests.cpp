@@ -63,11 +63,35 @@ void testDrivingAndOrder() {
           "Other student records changed");
 }
 
+void testExamAndAdmission() {
+    Student student(1, "Daniel");
+    expectRejection([&] { student.admit(); });
+    expectRejection([&] { student.record(Stage::Exam, true); });
+    student.record(Stage::Theory, true);
+    expectRejection([&] { student.admit(); });
+    student.record(Stage::Driving, true);
+    expectRejection([&] { student.admit(); });
+    student.record(Stage::Exam, false);
+    check(student.stage() == Stage::Exam, "The internal exam must be retaken");
+    expectRejection([&] { student.admit(); });
+    student.record(Stage::Exam, true);
+    check(student.stage() == Stage::AwaitingAdmission, "Admission should be pending");
+    expectRejection([&] { student.record(Stage::Exam, false); });
+    student.admit();
+    check(student.stage() == Stage::Admitted, "Admission was not granted");
+    expectRejection([&] { student.admit(); });
+    for (Stage subject : {Stage::Theory, Stage::Driving, Stage::Exam, Stage::Admitted}) {
+        expectRejection([&] { student.record(subject, true); });
+    }
+    check(student.history().size() == 4, "Unexpected attempts in the record");
+}
+
 int main() {
     try {
         testEnrollment();
         testTheory();
         testDrivingAndOrder();
+        testExamAndAdmission();
         std::cout << "OK\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

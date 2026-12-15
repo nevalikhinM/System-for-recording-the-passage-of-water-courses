@@ -9,6 +9,8 @@ const char* stageName(Stage stage) {
         case Stage::Theory: return "Theory";
         case Stage::Driving: return "Practical driving";
         case Stage::Exam: return "Internal exam";
+        case Stage::AwaitingAdmission: return "Exam passed, awaiting admission";
+        case Stage::Admitted: return "Admitted to the service center exam";
     }
     throw std::invalid_argument("Unknown stage.");
 }
@@ -27,10 +29,16 @@ void Student::record(Stage subject, bool passed) {
     switch (subject) {
         case Stage::Theory: next = Stage::Driving; break;
         case Stage::Driving: next = Stage::Exam; break;
+        case Stage::Exam: next = Stage::AwaitingAdmission; break;
         default: throw std::logic_error("This stage does not accept a result.");
     }
     history_.push_back({subject, passed});
     if (passed) stage_ = next;
+}
+
+void Student::admit() {
+    requireStage(Stage::AwaitingAdmission);
+    stage_ = Stage::Admitted;
 }
 
 int DrivingSchool::enroll(const std::string& name) {

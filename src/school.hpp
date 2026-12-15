@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-enum class Stage { Theory, Driving, Exam };
+enum class Stage { Theory, Driving, Exam, AwaitingAdmission, Admitted };
 
 const char* stageName(Stage stage);
 
@@ -21,6 +21,7 @@ public:
     const std::vector<Attempt>& history() const { return history_; }
     void requireStage(Stage requested) const;
     void record(Stage subject, bool passed);
+    void admit();
 
 private:
     int id_;

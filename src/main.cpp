@@ -63,6 +63,15 @@ void recordResult(Student& student, Stage subject) {
     std::cout << "Current stage: " << stageName(student.stage()) << ".\n";
 }
 
+void issueAdmission(Student& student) {
+    student.requireStage(Stage::AwaitingAdmission);
+    printStudent(student);
+    if (readNumber("Confirm admission? 1 - Yes, 0 - Back: ", 0, 1) == 1) {
+        student.admit();
+        printStudent(student);
+    }
+}
+
 void run(DrivingSchool& school) {
     while (true) {
         std::cout << "\nDRIVING SCHOOL\n"
@@ -71,20 +80,26 @@ void run(DrivingSchool& school) {
                      "3. View a student record\n"
                      "4. Record a theory result\n"
                      "5. Record a driving result\n"
+                     "6. Record an internal exam result\n"
+                     "7. Confirm admission to the service center exam\n"
                      "0. Exit\n";
         try {
-            const int choice = readNumber("Your choice: ", 0, 5);
-            if (choice == 0) return;
-            if (choice == 1) {
-                const int id = school.enroll(readLine("Full name: "));
-                std::cout << "Student enrolled. Student ID: " << id << ".\n";
-            } else if (choice == 2) {
-                if (school.students().empty()) std::cout << "No students enrolled yet.\n";
-                for (const auto* student : school.byProgress()) printStudent(*student);
-            } else if (choice == 3) {
-                printCard(selectStudent(school));
-            } else {
-                recordResult(selectStudent(school), choice == 4 ? Stage::Theory : Stage::Driving);
+            switch (readNumber("Your choice: ", 0, 7)) {
+                case 0: return;
+                case 1: {
+                    const int id = school.enroll(readLine("Full name: "));
+                    std::cout << "Student enrolled. Student ID: " << id << ".\n";
+                    break;
+                }
+                case 2:
+                    if (school.students().empty()) std::cout << "No students enrolled yet.\n";
+                    for (const auto* student : school.byProgress()) printStudent(*student);
+                    break;
+                case 3: printCard(selectStudent(school)); break;
+                case 4: recordResult(selectStudent(school), Stage::Theory); break;
+                case 5: recordResult(selectStudent(school), Stage::Driving); break;
+                case 6: recordResult(selectStudent(school), Stage::Exam); break;
+                case 7: issueAdmission(selectStudent(school)); break;
             }
         } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';
