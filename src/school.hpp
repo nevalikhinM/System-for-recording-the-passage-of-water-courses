@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-enum class Stage { Theory, Driving };
+enum class Stage { Theory, Driving, Exam };
 
 const char* stageName(Stage stage);
 
@@ -34,6 +34,7 @@ public:
     int enroll(const std::string& name);
     Student* find(int id);
     const std::vector<Student>& students() const { return students_; }
+    std::vector<const Student*> byProgress() const;
 
 private:
     std::vector<Student> students_;

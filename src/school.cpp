@@ -8,6 +8,7 @@ const char* stageName(Stage stage) {
     switch (stage) {
         case Stage::Theory: return "Theory";
         case Stage::Driving: return "Practical driving";
+        case Stage::Exam: return "Internal exam";
     }
     throw std::invalid_argument("Unknown stage.");
 }
@@ -22,9 +23,14 @@ void Student::requireStage(Stage requested) const {
 
 void Student::record(Stage subject, bool passed) {
     requireStage(subject);
-    if (subject != Stage::Theory) throw std::logic_error("A theory result is required.");
+    Stage next;
+    switch (subject) {
+        case Stage::Theory: next = Stage::Driving; break;
+        case Stage::Driving: next = Stage::Exam; break;
+        default: throw std::logic_error("This stage does not accept a result.");
+    }
     history_.push_back({subject, passed});
-    if (passed) stage_ = Stage::Driving;
+    if (passed) stage_ = next;
 }
 
 int DrivingSchool::enroll(const std::string& name) {
@@ -42,4 +48,14 @@ Student* DrivingSchool::find(int id) {
     const auto it = std::find_if(students_.begin(), students_.end(),
                                  [id](const Student& s) { return s.id() == id; });
     return it == students_.end() ? nullptr : &*it;
+}
+
+std::vector<const Student*> DrivingSchool::byProgress() const {
+    std::vector<const Student*> sorted;
+    for (const auto& student : students_) sorted.push_back(&student);
+    // Keep students at the same stage in enrollment order.
+    std::stable_sort(sorted.begin(), sorted.end(), [](const Student* a, const Student* b) {
+        return a->stage() > b->stage();
+    });
+    return sorted;
 }

@@ -42,10 +42,32 @@ void testTheory() {
           student.history()[1].passed, "Incorrect attempt history");
 }
 
+void testDrivingAndOrder() {
+    DrivingSchool school;
+    school.enroll("Iris");
+    school.enroll("Mary");
+    school.enroll("Daniel");
+    Student& student = *school.find(2);
+    expectRejection([&] { student.record(Stage::Driving, true); });
+    student.record(Stage::Theory, true);
+    student.record(Stage::Driving, false);
+    check(student.stage() == Stage::Driving, "A driving retake is required");
+    expectRejection([&] { student.record(Stage::Exam, true); });
+    student.record(Stage::Driving, true);
+    check(student.stage() == Stage::Exam, "The internal exam should follow driving");
+    check(student.history().size() == 3, "Rejected actions must not count as attempts");
+    const auto sorted = school.byProgress();
+    check(sorted[0]->id() == 2 && sorted[1]->id() == 1 && sorted[2]->id() == 3,
+          "Incorrect order in the progress list");
+    check(school.students()[0].id() == 1 && school.find(1)->stage() == Stage::Theory,
+          "Other student records changed");
+}
+
 int main() {
     try {
         testEnrollment();
         testTheory();
+        testDrivingAndOrder();
         std::cout << "OK\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

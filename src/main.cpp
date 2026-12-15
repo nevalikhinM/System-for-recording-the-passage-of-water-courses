@@ -67,23 +67,24 @@ void run(DrivingSchool& school) {
     while (true) {
         std::cout << "\nDRIVING SCHOOL\n"
                      "1. Enroll a student\n"
-                     "2. List students\n"
+                     "2. List students by progress\n"
                      "3. View a student record\n"
                      "4. Record a theory result\n"
+                     "5. Record a driving result\n"
                      "0. Exit\n";
         try {
-            const int choice = readNumber("Your choice: ", 0, 4);
+            const int choice = readNumber("Your choice: ", 0, 5);
             if (choice == 0) return;
             if (choice == 1) {
                 const int id = school.enroll(readLine("Full name: "));
                 std::cout << "Student enrolled. Student ID: " << id << ".\n";
             } else if (choice == 2) {
                 if (school.students().empty()) std::cout << "No students enrolled yet.\n";
-                for (const auto& student : school.students()) printStudent(student);
+                for (const auto* student : school.byProgress()) printStudent(*student);
             } else if (choice == 3) {
                 printCard(selectStudent(school));
             } else {
-                recordResult(selectStudent(school), Stage::Theory);
+                recordResult(selectStudent(school), choice == 4 ? Stage::Theory : Stage::Driving);
             }
         } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';
